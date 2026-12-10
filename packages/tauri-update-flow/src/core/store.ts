@@ -19,7 +19,14 @@ export function createStore<T>(initial: T): ReadonlyStore<T> & { setState(next: 
       if (next === state) return
       const prev = state
       state = next
-      for (const listener of [...listeners]) listener(next, prev)
+      for (const listener of [...listeners]) {
+        // One broken listener must not leave the others with a stale state.
+        try {
+          listener(next, prev)
+        } catch (error) {
+          console.error('[tauri-update-flow] state listener failed', error)
+        }
+      }
     },
   }
 }

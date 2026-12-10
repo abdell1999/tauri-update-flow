@@ -19,6 +19,23 @@ describe('createStore', () => {
     expect(store.getState()).toBe(b)
   })
 
+  it('un suscriptor que lanza no rompe setState ni salta a los demás', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const store = createStore({ n: 1 })
+    const boom = new Error('listener')
+    store.subscribe(() => {
+      throw boom
+    })
+    const other = vi.fn()
+    store.subscribe(other)
+    const next = { n: 2 }
+    expect(() => store.setState(next)).not.toThrow()
+    expect(store.getState()).toBe(next)
+    expect(other).toHaveBeenCalledTimes(1)
+    expect(error).toHaveBeenCalledWith('[tauri-update-flow] state listener failed', boom)
+    error.mockRestore()
+  })
+
   it('no notifica si se asigna el mismo objeto', () => {
     const a = { n: 1 }
     const store = createStore(a)
