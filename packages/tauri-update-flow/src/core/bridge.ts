@@ -34,7 +34,8 @@ export type TauriBridge = {
 
 type ReleaseUrlOption = string | ((version: string) => string)
 
-const isDev = () => (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true
+// Written plainly so Vite (and Vitest's stubEnv) can replace it.
+const isDev = () => import.meta.env?.DEV === true
 
 /** Official modules are imported on first use, so nothing from Tauri loads on the server or in a plain browser. */
 export function defaultDeps(): FlowDeps {
@@ -48,11 +49,22 @@ export function defaultDeps(): FlowDeps {
   }
 }
 
-/** True only inside a Tauri window in production. */
+/**
+ * Tauri mobile (Android, iOS) has no in-app updater: the stores update the app. Read from the
+ * user agent so plugin-os is not loaded just to know; an iPad asking for the desktop site
+ * reports «Macintosh» but has a touch screen.
+ */
+function isMobile(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent ?? ''
+  return /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1)
+}
+
+/** True only inside a desktop Tauri window in production. */
 export function isSupported(o: { dev?: boolean } = {}): boolean {
   if (typeof window === 'undefined') return false
   if (o.dev ?? isDev()) return false
-  return '__TAURI_INTERNALS__' in window
+  return '__TAURI_INTERNALS__' in window && !isMobile()
 }
 
 export function localStorageSkipped(key = 'tauri-update-flow:skipped'): SkippedVersionStore {
@@ -74,6 +86,20 @@ export function localStorageSkipped(key = 'tauri-update-flow:skipped'): SkippedV
   }
 }
 
+/** Tauri's answers when `update-flow` is not registered (release: unknown plugin; debug ACL: no manifest). */
+const PLUGIN_MISSING = /plugin (update-flow )?not found/i
+
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+const warnOnce = () => {
+  let warned = false
+  return (message: string) => {
+    if (warned) return
+    warned = true
+    console.warn(`[tauri-update-flow] ${message}`)
+  }
+}
+
 export function createTauriBridge(
   deps: FlowDeps,
   o: {
@@ -84,12 +110,29 @@ export function createTauriBridge(
 ): TauriBridge {
   /** The first `install_kind` call doubles as detection and its answer is reused. */
   let probe: Promise<{ plugin: true; kind: InstallKind } | { plugin: false }> | null = null
+  const warnDenied = warnOnce()
+  const warnPlatform = warnOnce()
+  const warnReleaseUrl = warnOnce()
   const detect = () =>
     (probe ??= deps.invoke<InstallKind>(CMD.installKind).then(
       (kind) => ({ plugin: true as const, kind }),
-      () => ({ plugin: false as const }),
+      (error) => {
+        const message = messageOf(error)
+        // Anything but "plugin not found" means the plugin may be there but unusable: say so, since
+        // install-on-exit silently turns off. Release builds answer "not allowed by ACL" both when the
+        // crate is missing and when the capability lacks the permission, so the hint stays conditional.
+        if (!PLUGIN_MISSING.test(message)) {
+          warnDenied(
+            `Could not reach the Rust plugin (${message}). If you use tauri-plugin-update-flow, register it ` +
+              'and grant `update-flow:default` in your capability; until then installing on quit is off.',
+          )
+        }
+        return { plugin: false as const }
+      },
     ))
-  let warned = false
+  const warnIgnoredReleaseUrl = () => {
+    if (o.releaseUrl) warnReleaseUrl('The Rust plugin decides the release URL; the releaseUrl option is ignored.')
+  }
 
   const withPlugin = async (fn: () => Promise<unknown>) => {
     if ((await detect()).plugin) await fn()
@@ -105,16 +148,24 @@ export function createTauriBridge(
       if (o.installKind) return o.installKind
       const found = await detect()
       if (found.plugin) return found.kind
-      return o.selfUpdatePlatforms.includes(await deps.platform()) ? 'self' : 'manual'
+      let platform: string
+      try {
+        platform = await deps.platform()
+      } catch (error) {
+        // A successful check() already proved the updater works here, so installing in place is the safe guess.
+        warnPlatform(
+          `Could not read the platform (${messageOf(error)}); assuming the app updates itself. Install ` +
+            '@tauri-apps/plugin-os and grant `os:default`, or pass the installKind option.',
+        )
+        return 'self'
+      }
+      return o.selfUpdatePlatforms.includes(platform) ? 'self' : 'manual'
     },
 
     async releaseUrl(version) {
       try {
         if ((await detect()).plugin) {
-          if (o.releaseUrl && !warned && isDev()) {
-            warned = true
-            console.warn('[tauri-update-flow] The Rust plugin decides the release URL; the releaseUrl option is ignored.')
-          }
+          warnIgnoredReleaseUrl()
           return (await deps.invoke<string | null>(CMD.releaseUrl, { version })) ?? undefined
         }
         return releaseUrlFrom(o.releaseUrl, version)
@@ -125,6 +176,7 @@ export function createTauriBridge(
 
     async openRelease(version) {
       if ((await detect()).plugin) {
+        warnIgnoredReleaseUrl()
         await deps.invoke(CMD.openReleasePage, { version })
         return
       }

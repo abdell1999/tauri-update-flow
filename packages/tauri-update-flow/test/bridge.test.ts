@@ -136,12 +136,63 @@ describe('bridge', () => {
     await expect(createTauriBridge(broken, base).releaseUrl('1.2.3')).resolves.toBeUndefined()
   })
 
-  it('avisa una vez en dev si hay plugin y plantilla en TS', async () => {
+  it('avisa una vez (también en producción) si hay plugin y plantilla en TS', async () => {
+    vi.stubEnv('DEV', false)
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const bridge = createTauriBridge(fakeDeps({ plugin: true }).deps, { ...base, releaseUrl: 'https://x/{version}' })
     await bridge.releaseUrl('1.2.3')
     await bridge.releaseUrl('1.2.4')
+    await bridge.openRelease('1.2.3')
     expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]![0]).toContain('releaseUrl option is ignored')
+    vi.unstubAllEnvs()
+  })
+
+  it('sin plugin, si plugin-os falla, avisa una vez y usa self', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { deps } = fakeDeps()
+    deps.platform = vi.fn(async () => {
+      throw new Error('os.platform not allowed')
+    })
+    const bridge = createTauriBridge(deps, base)
+    expect(await bridge.installKind()).toBe('self')
+    expect(await bridge.installKind()).toBe('self')
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]![0]).toContain('plugin-os')
+  })
+
+  const probeError = (message: string) => {
+    const { deps } = fakeDeps()
+    deps.invoke = vi.fn(async () => {
+      throw message
+    })
+    return deps
+  }
+
+  it.each([['plugin update-flow not found'], ['update-flow.install_kind not allowed. Plugin not found']])(
+    'plugin ausente (%s): sin aviso',
+    async (message) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const bridge = createTauriBridge(probeError(message), base)
+      expect(await bridge.hasRustPlugin()).toBe(false)
+      expect(await bridge.installKind()).toBe('self')
+      expect(warn).not.toHaveBeenCalled()
+    },
+  )
+
+  it.each([
+    [
+      'update-flow.install_kind not allowed. Permissions associated with this command: update-flow:allow-install-kind, update-flow:default',
+    ],
+    ['Command plugin:update-flow|install_kind not allowed by ACL'],
+  ])('permiso denegado (%s): avisa una vez de la capability', async (message) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const bridge = createTauriBridge(probeError(message), base)
+    expect(await bridge.hasRustPlugin()).toBe(false)
+    await bridge.installKind()
+    await bridge.setPending(true)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn.mock.calls[0]![0]).toContain('update-flow:default')
   })
 
   it('sin plugin setPending no invoca nada', async () => {
@@ -214,6 +265,26 @@ describe('isSupported', () => {
 
   it('isSupported es false fuera de Tauri', () => {
     expect(isSupported({ dev: false })).toBe(false)
+  })
+
+  it.each([
+    ['Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36', 0],
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', 5],
+    ['Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', 5],
+    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)', 5],
+  ])('isSupported es false en Tauri móvil (%s)', (userAgent, maxTouchPoints) => {
+    vi.stubGlobal('window', { __TAURI_INTERNALS__: {} })
+    vi.stubGlobal('navigator', { userAgent, maxTouchPoints })
+    expect(isSupported({ dev: false })).toBe(false)
+  })
+
+  it('isSupported sigue true en un Mac de escritorio', () => {
+    vi.stubGlobal('window', { __TAURI_INTERNALS__: {} })
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)',
+      maxTouchPoints: 0,
+    })
+    expect(isSupported({ dev: false })).toBe(true)
   })
 
   it('isSupported es true dentro de Tauri en producción', () => {

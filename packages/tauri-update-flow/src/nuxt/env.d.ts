@@ -7,4 +7,6 @@ declare module '#app' {
 
 interface ImportMeta {
   readonly dev: boolean
+  /** Replaced by Vite in the consuming app; absent elsewhere. */
+  readonly env?: { readonly DEV?: boolean }
 }
