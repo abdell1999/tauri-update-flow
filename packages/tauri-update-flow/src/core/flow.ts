@@ -1,4 +1,5 @@
 import { createTauriBridge, defaultDeps, isSupported, localStorageSkipped, type FlowDeps } from './bridge'
+import { createInstallOnClose } from './installOnClose'
 import { createInstallOnExit } from './installOnExit'
 import { createStore, type ReadonlyStore } from './store'
 import type { InstallKind, SkippedVersionStore, UpdateState } from './types'
@@ -11,6 +12,12 @@ export type UpdateFlowOptions = {
   startupDelayMs?: number
   /** Periodic quiet checks; off by default. */
   intervalMs?: number
+  /**
+   * For apps that end by closing their window (no tray): after «Later», closing the window
+   * installs the update without reopening the app. Needs `core:window:allow-destroy`.
+   * Default `false`. Leave it off when closing the window only hides it.
+   */
+  installOnClose?: boolean
   /** Default: `localStorage` under `tauri-update-flow:skipped`. */
   skippedVersion?: SkippedVersionStore
   /** Work a restart or quit would cut short; when true the flow asks first. */
@@ -245,6 +252,22 @@ export function createUpdateFlow(options: UpdateFlowOptions = {}): UpdateFlow {
         cancelExit: () => bridge.cancelExit(),
       })
     })
+    const closer = options.installOnClose
+      ? createInstallOnClose({
+          store: state,
+          onCloseRequested: (handler) =>
+            deps.onCloseRequested
+              ? deps.onCloseRequested(handler)
+              : Promise.reject(new Error('deps.onCloseRequested is missing')),
+          confirmBusy: () => confirmBusy('quit'),
+          installOnExit: () => updater.installOnExit(),
+          destroy: async () => {
+            // The window goes away by itself: the Rust plugin must not hold the exit that follows.
+            await bridge.setPending(false).catch(noop)
+            await deps.destroyWindow?.()
+          },
+        })
+      : null
     const cleanup = () => {
       if (stopped) return
       stopped = true
@@ -252,6 +275,7 @@ export function createUpdateFlow(options: UpdateFlowOptions = {}): UpdateFlow {
       if (timer) clearTimeout(timer)
       if (interval) clearInterval(interval)
       gate?.dispose()
+      closer?.dispose()
     }
     running = cleanup
     return cleanup

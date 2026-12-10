@@ -70,6 +70,14 @@ function setup(o: SetupOptions = {}) {
       if (quitHandler === handler) quitHandler = null
     }
   })
+  let closeHandler: ((event: { preventDefault(): void }) => Promise<void>) | null = null
+  const onCloseRequested = vi.fn(async (handler: (event: { preventDefault(): void }) => Promise<void>) => {
+    closeHandler = handler
+    return () => {
+      if (closeHandler === handler) closeHandler = null
+    }
+  })
+  const destroyWindow = vi.fn(async () => {})
   const deps: FlowDeps = {
     check,
     relaunch,
@@ -77,6 +85,8 @@ function setup(o: SetupOptions = {}) {
     listen,
     platform: vi.fn(async () => 'windows'),
     openUrl: vi.fn(async () => {}),
+    onCloseRequested,
+    destroyWindow,
   }
   let busy = o.busy ?? false
   let skipped: string | null = null
@@ -102,6 +112,16 @@ function setup(o: SetupOptions = {}) {
       await settle()
     },
     hasQuitListener: () => quitHandler !== null,
+    onCloseRequested,
+    destroyWindow,
+    /** Closes the window; returns whether the close was stopped. */
+    closeWindow: async () => {
+      const event = { preventDefault: vi.fn() }
+      const closing = closeHandler?.(event)
+      await settle()
+      return { stopped: event.preventDefault.mock.calls.length > 0, done: closing ?? Promise.resolve() }
+    },
+    hasCloseListener: () => closeHandler !== null,
   }
 }
 
@@ -285,6 +305,75 @@ describe('createUpdateFlow restart', () => {
     s.flow.answerConfirm(false)
     await restarting
     expect(s.found!.install).not.toHaveBeenCalled()
+  })
+})
+
+describe('createUpdateFlow closing the window with «Luego» (installOnClose)', () => {
+  it('is off by default: no close listener', async () => {
+    const s = setup()
+    const stop = s.flow.start()
+    await s.flow.checkFromSettings()
+    await s.flow.download()
+    await settle()
+    expect(s.onCloseRequested).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('installs without reopening and then closes the window', async () => {
+    const s = setup({ options: { installOnClose: true } })
+    const stop = s.flow.start()
+    await s.flow.checkFromSettings()
+    expect(s.hasCloseListener()).toBe(false)
+    await s.flow.download()
+    s.flow.restartLater()
+    await settle()
+    expect(s.hasCloseListener()).toBe(true)
+    const { stopped, done } = await s.closeWindow()
+    await done
+    expect(stopped).toBe(true)
+    expect(s.found!.install).toHaveBeenCalledWith({ restartAfterInstall: false })
+    expect(s.destroyWindow).toHaveBeenCalled()
+    stop()
+  })
+
+  it('works without the Rust plugin too', async () => {
+    const s = setup({ plugin: false, options: { installOnClose: true } })
+    const stop = s.flow.start()
+    await s.flow.checkFromSettings()
+    await s.flow.download()
+    await settle()
+    const { done } = await s.closeWindow()
+    await done
+    expect(s.found!.install).toHaveBeenCalledWith({ restartAfterInstall: false })
+    expect(s.destroyWindow).toHaveBeenCalled()
+    stop()
+  })
+
+  it('asks about busy work and keeps the window open on cancel', async () => {
+    const s = setup({ options: { installOnClose: true } })
+    const stop = s.flow.start()
+    await s.flow.checkFromSettings()
+    await s.flow.download()
+    await settle()
+    s.setBusy(true)
+    const { stopped, done } = await s.closeWindow()
+    expect(stopped).toBe(true)
+    expect(s.flow.confirm.getState()).toEqual({ reason: 'quit' })
+    s.flow.answerConfirm(false)
+    await done
+    expect(s.found!.install).not.toHaveBeenCalled()
+    expect(s.destroyWindow).not.toHaveBeenCalled()
+    stop()
+  })
+
+  it('stopping the flow removes the close listener', async () => {
+    const s = setup({ options: { installOnClose: true } })
+    const stop = s.flow.start()
+    await s.flow.checkFromSettings()
+    await s.flow.download()
+    await settle()
+    stop()
+    expect(s.hasCloseListener()).toBe(false)
   })
 })
 

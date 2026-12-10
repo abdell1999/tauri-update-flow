@@ -3,6 +3,7 @@ export * from './core/types'
 export { createStore, type ReadonlyStore } from './core/store'
 export { createUpdater, type Updater } from './core/updater'
 export { createInstallOnExit, type InstallOnExitDeps } from './core/installOnExit'
+export { createInstallOnClose, type CloseEvent, type InstallOnCloseDeps } from './core/installOnClose'
 export {
   CMD,
   QUIT_EVENT,

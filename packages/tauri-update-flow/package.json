@@ -1,6 +1,6 @@
 {
   "name": "tauri-update-flow",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Update flow for Tauri v2 desktop apps: check, download, install on exit, skip a version.",
   "license": "MIT",
   "author": "Abdellah (abdell1999)",

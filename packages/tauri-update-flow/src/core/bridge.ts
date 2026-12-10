@@ -19,6 +19,10 @@ export type FlowDeps = {
   listen(event: string, handler: () => void): Promise<() => void>
   platform(): Promise<string>
   openUrl(url: string): Promise<void>
+  /** Used only with `installOnClose`. Default: `getCurrentWindow().onCloseRequested`. */
+  onCloseRequested?(handler: (event: { preventDefault(): void }) => Promise<void>): Promise<() => void>
+  /** Used only with `installOnClose`. Default: `getCurrentWindow().destroy()`. */
+  destroyWindow?(): Promise<void>
 }
 
 export type TauriBridge = {
@@ -46,6 +50,9 @@ export function defaultDeps(): FlowDeps {
     listen: async (event, handler) => (await import('@tauri-apps/api/event')).listen(event, () => handler()),
     platform: async () => (await import('@tauri-apps/plugin-os')).platform(),
     openUrl: async (url) => (await import('@tauri-apps/plugin-opener')).openUrl(url),
+    onCloseRequested: async (handler) =>
+      (await import('@tauri-apps/api/window')).getCurrentWindow().onCloseRequested(handler),
+    destroyWindow: async () => (await import('@tauri-apps/api/window')).getCurrentWindow().destroy(),
   }
 }
 

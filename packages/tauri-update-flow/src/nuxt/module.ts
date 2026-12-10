@@ -14,6 +14,8 @@ export type ModuleOptions = {
   checkOnStartup?: boolean
   startupDelayMs?: number
   intervalMs?: number
+  /** Install a downloaded update when the window closes (apps without a tray). Default `false`. */
+  installOnClose?: boolean
   /** Template with `{version}`. */
   releaseUrl?: string
   selfUpdatePlatforms?: string[]

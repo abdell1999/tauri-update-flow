@@ -9,7 +9,8 @@ It handles:
 - Skipping a version: only that exact version is hidden, a newer one is offered again, and a manual check always shows what it finds.
 - "Later" after a download: the banner hides and the update installs when the app quits.
 - A confirmation before a restart or quit when your app is busy (`isBusy`).
-- Installing on quit, including quits from a tray menu or `app.exit` (needs the [Rust plugin](../../crates/tauri-plugin-update-flow)). Closing the last window is not such a quit: by then no window is left to install from, so the update waits for the next restart.
+- Installing on quit, including quits from a tray menu or `app.exit` (needs the [Rust plugin](../../crates/tauri-plugin-update-flow)). Closing the last window is not such a quit: by then no window is left to install from. Apps without a tray, which end by closing their window, turn on `installOnClose` instead.
+- Installing when the window closes, for apps without a tray (`installOnClose`). It works with or without the Rust plugin.
 - Platforms that cannot self-update: instead of "Update" the user gets "Download", which opens the release page.
 - Safe everywhere: on the server, in a plain browser and in `dev` the flow stays `idle` and no Tauri module is imported. There is no network request apart from the one `check()` makes, and no telemetry.
 
@@ -92,7 +93,7 @@ export default defineNuxtConfig({
 
 The module adds a client-only plugin, auto-imports `useUpdateFlow` and registers `UpdateBanner`, `UpdateConfirmDialog` and `UpdateCheckButton` as client-only components. Call `useUpdateFlow()` on the client only: on the server it throws.
 
-Only values that survive `runtimeConfig` can go in `nuxt.config`: `checkOnStartup` (boolean), `startupDelayMs`, `intervalMs`, `releaseUrl` (string template), `selfUpdatePlatforms`, `installKind` (`'self' | 'manual'`), `autoStart` (default `true`) and `css` (default `false`, adds `tauri-update-flow/vue/style.css`). Options that are functions go through `configure` from your own client plugin:
+Only values that survive `runtimeConfig` can go in `nuxt.config`: `checkOnStartup` (boolean), `startupDelayMs`, `intervalMs`, `releaseUrl` (string template), `selfUpdatePlatforms`, `installKind` (`'self' | 'manual'`), `installOnClose`, `autoStart` (default `true`) and `css` (default `false`, adds `tauri-update-flow/vue/style.css`). Options that are functions go through `configure` from your own client plugin:
 
 ```ts
 // plugins/update-flow.client.ts
@@ -117,12 +118,13 @@ Passed to `createUpdateFlow` and `createUpdateFlowPlugin`.
 | `checkOnStartup` | `boolean \| () => boolean` | `true` | Read again when the startup timer fires. |
 | `startupDelayMs` | `number` | `5000` | Delay of the startup check. |
 | `intervalMs` | `number` | off | Quiet periodic checks; they only run while the state is `idle`. |
+| `installOnClose` | `boolean` | `false` | For apps that end by closing their window. After "Later", closing the window (title bar, Alt+F4, taskbar) installs the update without reopening the app, asking first when `isBusy` says so. Needs `@tauri-apps/api/window` and the `core:window:allow-destroy` permission. Leave it off when closing the window only hides it to a tray. |
 | `skippedVersion` | `{ get(): string \| null; set(v: string): void }` | `localStorage` key `tauri-update-flow:skipped` | If storage throws, the version is offered again next launch. |
 | `isBusy` | `() => boolean \| Promise<boolean>` | none | Work a restart or quit would cut short. When `true` the flow asks first. A throwing `isBusy` counts as busy. |
 | `releaseUrl` | `string \| (version) => string` | none | Template with `{version}`. Ignored when the Rust plugin is present (it decides the URL; a console warning says so once). Only strict semver versions (`1.2.3`, `1.2.3-rc.1`) produce a URL. |
 | `installKind` | `'self' \| 'manual'` or `() => Promise<...>` | detected | Force it. Otherwise the Rust plugin answers, and without it `@tauri-apps/plugin-os` decides; if that lookup fails, `'self'` (with a console warning). |
 | `selfUpdatePlatforms` | `string[]` | `['windows', 'linux']` | Only used without the Rust plugin. |
-| `deps` | `Partial<FlowDeps>` | the official Tauri modules | Replace `check`, `relaunch`, `invoke`, `listen`, `platform`, `openUrl`, for tests or simulation. |
+| `deps` | `Partial<FlowDeps>` | the official Tauri modules | Replace `check`, `relaunch`, `invoke`, `listen`, `platform`, `openUrl`, `onCloseRequested`, `destroyWindow`, for tests or simulation. |
 | `dev` | `boolean` | `import.meta.env.DEV` | In dev the flow is unsupported. Pass `false` to run it anyway. |
 
 ## Where it runs
@@ -192,7 +194,7 @@ The light defaults are `var()` fallbacks and the dark ones (applied with `prefer
 
 Everything works except:
 
-- No installing on quit: an update downloaded and left on "Later" is not installed when the app exits. The user installs it with "Restart now".
+- No installing on quit: an update downloaded and left on "Later" is not installed when the app exits. The user installs it with "Restart now". `installOnClose` still works.
 - The release URL comes from the `releaseUrl` option, and opening it needs `@tauri-apps/plugin-opener`.
 - The install kind comes from the `installKind` option or from `@tauri-apps/plugin-os` (with the `os:default` capability) and `selfUpdatePlatforms`. If the platform lookup fails, the flow warns once in the console and assumes `'self'`: the check that found the update already proved the updater works on this machine.
 
@@ -204,6 +206,7 @@ The root entry also exports the pieces `createUpdateFlow` is built from, for app
 
 - `createUpdater(deps: UpdaterDeps)`: the check, download and install state machine over `tauri-plugin-updater`.
 - `createInstallOnExit(deps)`: arms installing on quit when an update is ready and answers the Rust plugin's quit event.
+- `createInstallOnClose(deps)`: while an update is ready, stops the window close, installs and then destroys the window.
 - `createTauriBridge(deps, options)`: talks to the Rust plugin, detects it, and falls back to plugin-os and the `releaseUrl` option.
 - `CMD` and `QUIT_EVENT`: the Rust plugin's command names and event.
 - `defaultDeps()`, `isSupported()`, `localStorageSkipped()`, `createStore()` and the version helpers.
