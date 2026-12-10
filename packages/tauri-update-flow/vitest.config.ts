@@ -2,6 +2,11 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
-  resolve: { alias: { '#app': fileURLToPath(new URL('./test/nuxt/app-stub.ts', import.meta.url)) } },
+  resolve: {
+    alias: {
+      '#app': fileURLToPath(new URL('./test/nuxt/app-stub.ts', import.meta.url)),
+      'tauri-update-flow/vue': fileURLToPath(new URL('./src/vue/index.ts', import.meta.url)),
+    },
+  },
   test: { environment: 'happy-dom' },
 })

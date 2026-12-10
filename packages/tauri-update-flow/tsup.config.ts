@@ -12,7 +12,7 @@ export default defineConfig({
   format: ['esm'],
   dts: true,
   clean: true,
-  external: [/^@tauri-apps\//, 'vue', 'nuxt', '@nuxt/kit', '#app', '#imports'],
+  external: [/^@tauri-apps\//, 'tauri-update-flow/vue', 'vue', 'nuxt', '@nuxt/kit', '#app', '#imports'],
   async onSuccess() {
     await cp('src/vue/style.css', 'dist/vue/style.css')
   },

@@ -9,7 +9,7 @@ vi.mock('#app', () => ({
   defineNuxtPlugin: (fn: unknown) => fn,
   useRuntimeConfig: () => state.config,
 }))
-vi.mock('../../src/vue/plugin', () => ({
+vi.mock('tauri-update-flow/vue', () => ({
   createUpdateFlowPlugin: (o: unknown) => {
     state.created(o)
     return { install: () => {} }

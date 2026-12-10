@@ -23,8 +23,8 @@ type Def = {
 }
 const def = module as unknown as Def
 
-function fakeNuxt(runtimeConfig: Record<string, unknown> = {}) {
-  return { options: { runtimeConfig, css: [] as string[] } }
+function fakeNuxt(runtimeConfig: Record<string, unknown> = {}, vite: Record<string, unknown> = {}) {
+  return { options: { runtimeConfig, css: [] as string[], vite } }
 }
 
 describe('nuxt module', () => {
@@ -77,6 +77,15 @@ describe('nuxt module', () => {
     const bare = fakeNuxt()
     def.setup({}, bare)
     expect(bare.options.runtimeConfig.public).toEqual({ updateFlow: {} })
+  })
+
+  it('keeps tauri-update-flow out of Vite pre-bundling so the plugin and the components share one module', () => {
+    const nuxt = fakeNuxt({}, { optimizeDeps: { exclude: ['other'] } })
+    def.setup({}, nuxt)
+    expect(nuxt.options.vite).toEqual({ optimizeDeps: { exclude: ['other', 'tauri-update-flow'] } })
+    const bare = fakeNuxt()
+    def.setup({}, bare)
+    expect(bare.options.vite).toEqual({ optimizeDeps: { exclude: ['tauri-update-flow'] } })
   })
 
   it('adds the stylesheet only with css: true', () => {

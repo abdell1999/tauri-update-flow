@@ -45,6 +45,10 @@ const nuxtModule: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     for (const name of COMPONENTS) {
       addComponent({ name, export: name, filePath: 'tauri-update-flow/vue', mode: 'client' })
     }
+    // Pre-bundled in dev, the auto-imports and the runtime plugin could get two copies of the injection key.
+    const vite = (nuxt.options.vite ||= {})
+    const optimizeDeps = (vite.optimizeDeps ||= {})
+    optimizeDeps.exclude = [...(optimizeDeps.exclude ?? []), 'tauri-update-flow']
     if (css) nuxt.options.css.push('tauri-update-flow/vue/style.css')
   },
 })
