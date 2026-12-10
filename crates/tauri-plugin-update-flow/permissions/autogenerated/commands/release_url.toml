@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-release-url"
+description = "Enables the release_url command without any pre-configured scope."
+commands.allow = ["release_url"]
+
+[[permission]]
+identifier = "deny-release-url"
+description = "Denies the release_url command without any pre-configured scope."
+commands.deny = ["release_url"]

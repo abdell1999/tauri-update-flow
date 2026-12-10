@@ -1,0 +1,12 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Allows every update-flow command: install kind, release page and the exit gate."
+permissions = [
+  "allow-install-kind",
+  "allow-release-url",
+  "allow-open-release-page",
+  "allow-set-pending",
+  "allow-confirm-exit",
+  "allow-cancel-exit",
+]

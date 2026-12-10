@@ -58,6 +58,11 @@ pub(crate) fn gate_applies(code: Option<i32>) -> bool {
     code != Some(tauri::RESTART_EXIT_CODE)
 }
 
+/// Whether an exit with this code is held so the frontend installs the update
+/// first. A restart never reaches the gate, so it does not use up the question.
+pub(crate) fn hold_exit(gate: &ExitGate, code: Option<i32>) -> bool {
+    gate_applies(code) && gate.request() == ExitDecision::AskFrontend
+}
 
 #[cfg(test)]
 mod tests {
@@ -102,6 +107,30 @@ mod tests {
         assert_eq!(gate.request(), ExitDecision::AskFrontend);
         gate.cancel();
         assert_eq!(gate.request(), ExitDecision::AskFrontend);
+    }
+
+    #[test]
+    fn hold_exit_without_pending_update_is_false() {
+        let gate = ExitGate::default();
+        assert!(!hold_exit(&gate, None));
+        assert!(!hold_exit(&gate, Some(0)));
+    }
+
+    #[test]
+    fn hold_exit_with_pending_update_and_restart_code_is_false() {
+        let gate = ExitGate::default();
+        gate.set_pending(true);
+        assert!(!hold_exit(&gate, Some(tauri::RESTART_EXIT_CODE)));
+        // The restart did not use up the question: a real exit still asks.
+        assert!(hold_exit(&gate, Some(0)));
+    }
+
+    #[test]
+    fn hold_exit_with_pending_update_holds_once() {
+        let gate = ExitGate::default();
+        gate.set_pending(true);
+        assert!(hold_exit(&gate, None));
+        assert!(!hold_exit(&gate, None));
     }
 
     #[test]
