@@ -65,7 +65,7 @@ for (const version of VERSIONS) {
   const configPath = join(outDir, `config-${version}.json`)
   writeFileSync(configPath, JSON.stringify({ version, plugins: { updater: { pubkey } } }))
   tauri(['build', '--bundles', target.bundle, '--config', configPath], {
-    TAURI_SIGNING_PRIVATE_KEY_PATH: keyPath,
+    TAURI_SIGNING_PRIVATE_KEY: keyPath,
     TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '',
   })
   if (dryRun) continue
