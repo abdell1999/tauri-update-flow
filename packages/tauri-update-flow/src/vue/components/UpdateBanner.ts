@@ -1,4 +1,4 @@
-import { computed, defineComponent, h, type VNodeChild } from 'vue'
+import { Fragment, computed, createCommentVNode, defineComponent, h, type VNodeChild } from 'vue'
 import { formatLabel } from '../../locales'
 import type { UpdateInfo, UpdateState } from '../../core/types'
 import { useUpdateFlow } from '../plugin'
@@ -102,10 +102,11 @@ export const UpdateBanner = defineComponent({
     return () => {
       const current = state.value
       const offered = info.value
-      if (!offered) return null
+      // Always one VNode: Nuxt's client-only wrapper (`mode: 'client'`) calls `h()` on what render returns.
+      if (!offered) return createCommentVNode('')
       const slotProps: UpdateBannerSlotProps = { state: current, info: offered, percent: percent.value, actions }
 
-      if (slots.default) return slots.default(slotProps)
+      if (slots.default) return h(Fragment, null, slots.default(slotProps))
 
       const text = title(current, offered)
       const content: VNodeChild[] = []

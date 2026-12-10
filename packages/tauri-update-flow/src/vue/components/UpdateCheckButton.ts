@@ -1,4 +1,4 @@
-import { defineComponent, h, ref } from 'vue'
+import { Fragment, defineComponent, h, ref } from 'vue'
 import type { SettingsCheckResult } from '../../core/flow'
 import { formatLabel } from '../../locales'
 import { useUpdateFlow } from '../plugin'
@@ -39,14 +39,15 @@ export const UpdateCheckButton = defineComponent({
             : !flow.supported
               ? l.unsupported
               : formatLabel(l.checkFailed, { message: outcome.message })
-      return [
+      // One Fragment, not an array: Nuxt's client-only wrapper calls `h()` on what render returns.
+      return h(Fragment, null, [
         h(
           'button',
           { ...attrs, type: 'button', class: ['tuf-check', attrs.class], disabled: checking.value, onClick: check },
           checking.value ? l.checking : l.checkNow,
         ),
         h('span', { class: 'tuf-check__result', role: 'status' }, message),
-      ]
+      ])
     }
   },
 })
