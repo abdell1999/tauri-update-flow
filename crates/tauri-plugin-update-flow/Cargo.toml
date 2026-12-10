@@ -11,7 +11,6 @@ readme = "README.md"
 
 [dependencies]
 tauri = "2"
-serde = { version = "1", features = ["derive"] }
 
 [build-dependencies]
 tauri-plugin = { version = "2", features = ["build"] }

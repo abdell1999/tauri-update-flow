@@ -10,7 +10,7 @@ pub(crate) enum ExitDecision {
     AskFrontend,
 }
 
-/// Decides whether a real exit (tray «Salir», `app.exit`) waits for the
+/// Decides whether a real exit (a tray "Quit" item, `app.exit`) waits for the
 /// frontend to install a downloaded update.
 #[derive(Default)]
 pub struct ExitGate {
@@ -32,7 +32,7 @@ impl ExitGate {
     }
 
     /// Called for every exit request. A second request while the frontend has
-    /// not answered lets the app exit, so a hung webview never leaves «Salir» dead.
+    /// not answered lets the app exit, so a hung webview never leaves "Quit" dead.
     pub(crate) fn request(&self) -> ExitDecision {
         if self.confirmed.load(Ordering::SeqCst) || !self.pending.load(Ordering::SeqCst) {
             return ExitDecision::Allow;
@@ -61,14 +61,14 @@ impl ExitGate {
         }
     }
 
-    /// The user cancelled the exit; the next «Salir» asks again.
+    /// The user cancelled the exit; the next "Quit" asks again.
     pub fn cancel(&self) {
         self.asked.store(false, Ordering::SeqCst);
     }
 }
 
 /// Whether an exit with this code may wait for the update. A restart
-/// (`relaunch()` after «Reiniciar ahora») cannot be held and has installed already.
+/// (`relaunch()` after "Restart now") cannot be held and has installed already.
 pub(crate) fn gate_applies(code: Option<i32>) -> bool {
     code != Some(tauri::RESTART_EXIT_CODE)
 }
@@ -108,7 +108,7 @@ mod tests {
         let gate = ExitGate::default();
         gate.set_pending(true);
         assert_eq!(gate.request(), ExitDecision::AskFrontend);
-        // A second «Salir» while the frontend has not answered goes through.
+        // A second "Quit" while the frontend has not answered goes through.
         assert_eq!(gate.request(), ExitDecision::Allow);
     }
 

@@ -3500,7 +3500,6 @@ dependencies = [
 name = "tauri-plugin-update-flow"
 version = "0.1.0"
 dependencies = [
- "serde",
  "tauri",
  "tauri-plugin",
 ]

@@ -84,7 +84,7 @@ impl Builder {
                 Ok(())
             })
             .on_event(|app, event| {
-                // Every real exit (tray «Quit», `app.exit`) passes here, so the
+                // Every real exit (a tray "Quit" item, `app.exit`) passes here, so the
                 // app needs nothing in its own `run`.
                 if let RunEvent::ExitRequested { code, api, .. } = event {
                     if hold_exit_for_update(app, *code) {
