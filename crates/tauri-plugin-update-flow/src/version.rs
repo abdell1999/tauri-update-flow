@@ -26,10 +26,10 @@ fn is_strict_semver(version: &str) -> bool {
 }
 
 /// The release page of `version` (every `{version}` in `template` replaced), or
-/// None without a template or unless the version is strict semver. The URL goes
+/// None without a template (an empty one counts as none) or unless the version is strict semver. The URL goes
 /// to the system opener, so nothing else may reach it.
 pub(crate) fn release_url(template: Option<&str>, version: &str) -> Option<String> {
-    let template = template?;
+    let template = template.filter(|t| !t.is_empty())?;
     is_strict_semver(version).then(|| template.replace("{version}", version))
 }
 
@@ -74,6 +74,8 @@ mod tests {
     #[test]
     fn release_url_without_template_is_none() {
         assert_eq!(release_url(None, "1.2.3"), None);
+        // Like the TS side, where an empty template is falsy.
+        assert_eq!(release_url(Some(""), "1.2.3"), None);
     }
 
     #[test]
