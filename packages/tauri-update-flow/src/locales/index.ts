@@ -22,6 +22,8 @@ export type Labels = {
   confirmBody: string
   confirmContinue: string
   confirmCancel: string
+  /** «Check now» in dev, a plain browser or Tauri mobile, where the app cannot update itself. */
+  unsupported: string
 }
 
 export { en } from './en'

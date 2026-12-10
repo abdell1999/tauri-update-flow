@@ -92,6 +92,16 @@ describe('UpdateConfirmDialog', () => {
     expect(answerConfirm).toHaveBeenCalledExactlyOnceWith(true)
   })
 
+  it('dos diálogos no comparten ids de título y cuerpo', () => {
+    const a = mountDialog({ reason: 'restart' })
+    const b = mountDialog({ reason: 'restart' })
+    const ids = [a.wrapper, b.wrapper].map((w) => w.get('dialog').attributes('aria-labelledby'))
+    expect(ids[0]).toBeTruthy()
+    expect(ids[0]).not.toBe(ids[1])
+    expect(a.wrapper.get('.tuf-dialog__title').attributes('id')).toBe(ids[0])
+    expect(a.wrapper.get('dialog').attributes('aria-describedby')).toBe(a.wrapper.get('.tuf-dialog__body').attributes('id'))
+  })
+
   it('labels parciales sustituyen solo esas claves', () => {
     const { wrapper } = mountDialog({ reason: 'restart' }, undefined, { confirmCancel: 'No' })
     expect(wrapper.get('[data-action=cancel]').text()).toBe('No')

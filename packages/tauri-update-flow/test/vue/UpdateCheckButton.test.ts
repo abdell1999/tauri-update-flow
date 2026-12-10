@@ -4,8 +4,12 @@ import { ref } from 'vue'
 import type { SettingsCheckResult } from '../../src/core/flow'
 import { UPDATE_FLOW_KEY, UpdateCheckButton, type UseUpdateFlow } from '../../src/vue'
 
-function mountButton(check: () => Promise<SettingsCheckResult>, props: Record<string, unknown> = {}) {
-  const flow = { checkFromSettings: vi.fn(check), state: ref({ kind: 'idle' }) }
+function mountButton(
+  check: () => Promise<SettingsCheckResult>,
+  props: Record<string, unknown> = {},
+  supported = true,
+) {
+  const flow = { supported, checkFromSettings: vi.fn(check), state: ref({ kind: 'idle' }) }
   const wrapper = mount(UpdateCheckButton, {
     props,
     global: { provide: { [UPDATE_FLOW_KEY as symbol]: flow as unknown as UseUpdateFlow } },
@@ -73,5 +77,21 @@ describe('UpdateCheckButton', () => {
   it('labels parciales sustituyen solo esas claves', () => {
     const { wrapper } = mountButton(async () => ({ kind: 'found' }), { labels: { checkNow: 'Buscar' } })
     expect(wrapper.get('button').text()).toBe('Buscar')
+  })
+
+  it('una clave undefined en labels no borra el texto por defecto', () => {
+    const { wrapper } = mountButton(async () => ({ kind: 'found' }), { labels: { checkNow: undefined } })
+    expect(wrapper.get('button').text()).toBe('Check for updates')
+  })
+
+  it('fuera de la app empaquetada muestra el texto unsupported traducible', async () => {
+    const { wrapper } = mountButton(
+      async () => ({ kind: 'error', message: 'Updates are only available in the packaged app.' }),
+      { labels: { unsupported: 'Solo en la app instalada' } },
+      false,
+    )
+    await wrapper.get('button').trigger('click')
+    await flush(wrapper)
+    expect(wrapper.get('.tuf-check__result').text()).toBe('Solo en la app instalada')
   })
 })

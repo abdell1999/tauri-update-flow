@@ -24,4 +24,5 @@ export const en: Labels = {
   confirmBody: 'Work in progress will be interrupted.',
   confirmContinue: 'Continue',
   confirmCancel: 'Cancel',
+  unsupported: 'Updates are only available in the packaged app.',
 }

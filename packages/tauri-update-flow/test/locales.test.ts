@@ -5,7 +5,7 @@ const keys: (keyof Labels)[] = [
   'available', 'notes', 'later', 'skip', 'install', 'download', 'downloading', 'downloadingUnknown',
   'ready', 'restartNow', 'restartLater', 'installing', 'error', 'retry', 'checkNow', 'checking',
   'upToDate', 'checkFailed', 'confirmRestartTitle', 'confirmQuitTitle', 'confirmBody',
-  'confirmContinue', 'confirmCancel',
+  'confirmContinue', 'confirmCancel', 'unsupported',
 ]
 
 describe('locales', () => {

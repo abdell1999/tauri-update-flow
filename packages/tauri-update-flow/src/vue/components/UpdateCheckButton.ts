@@ -36,7 +36,9 @@ export const UpdateCheckButton = defineComponent({
           ? ''
           : outcome.kind === 'upToDate'
             ? l.upToDate
-            : formatLabel(l.checkFailed, { message: outcome.message })
+            : !flow.supported
+              ? l.unsupported
+              : formatLabel(l.checkFailed, { message: outcome.message })
       return [
         h(
           'button',

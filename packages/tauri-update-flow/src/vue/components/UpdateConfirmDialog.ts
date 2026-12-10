@@ -3,6 +3,9 @@ import type { ConfirmReason } from '../../core/flow'
 import { useUpdateFlow } from '../plugin'
 import { labelsProp, useLabels } from './labels'
 
+/** Per-instance ids (Vue 3.4 has no `useId`); the components only render on the client. */
+let instances = 0
+
 export const UpdateConfirmDialog = defineComponent({
   name: 'UpdateConfirmDialog',
   props: { labels: labelsProp },
@@ -11,6 +14,9 @@ export const UpdateConfirmDialog = defineComponent({
     const labels = useLabels(props)
     const dialog = ref<HTMLDialogElement | null>(null)
     const cancelButton = ref<HTMLButtonElement | null>(null)
+    const id = ++instances
+    const titleId = `tuf-dialog-title-${id}`
+    const bodyId = `tuf-dialog-body-${id}`
 
     const answer = (ok: boolean) => flow.answerConfirm(ok)
 
@@ -36,8 +42,6 @@ export const UpdateConfirmDialog = defineComponent({
       const pending = flow.confirm.value
       const l = labels.value
       const reason: ConfirmReason | null = pending?.reason ?? null
-      const titleId = 'tuf-dialog-title'
-      const bodyId = 'tuf-dialog-body'
       const content = !reason
         ? []
         : slots.default

@@ -51,6 +51,8 @@ export type UpdateFlow = {
 }
 
 const IDLE: UpdateState = { kind: 'idle' }
+/** What «Check now» answers in dev, a plain browser or Tauri mobile. */
+const UNSUPPORTED_MESSAGE = 'Updates are only available in the packaged app.'
 const noop = () => {}
 
 function unsupportedFlow(): UpdateFlow {
@@ -62,7 +64,7 @@ function unsupportedFlow(): UpdateFlow {
     confirm: createStore<{ reason: ConfirmReason } | null>(null),
     answerConfirm: noop,
     checkNow: async () => {},
-    checkFromSettings: async () => ({ kind: 'upToDate' }),
+    checkFromSettings: async () => ({ kind: 'error', message: UNSUPPORTED_MESSAGE }),
     download: async () => {},
     restart: async () => {},
     later: noop,
@@ -202,10 +204,12 @@ export function createUpdateFlow(options: UpdateFlowOptions = {}): UpdateFlow {
   const readCheckOnStartup = () =>
     typeof live.checkOnStartup === 'function' ? live.checkOnStartup() : live.checkOnStartup
 
-  const running = new Set<() => void>()
+  let running: (() => void) | null = null
 
   /** Startup: the delayed check, periodic checks and installing on quit. Returns the cleanup. */
   function start(): () => void {
+    // Already running (a second mount, a hot reload): one set of timers and listeners is enough.
+    if (running) return running
     let stopped = false
     // A reloaded webview leaves Rust believing an update is pending; this frontend has none yet.
     void bridge.setPending(false).catch(noop)
@@ -244,17 +248,17 @@ export function createUpdateFlow(options: UpdateFlowOptions = {}): UpdateFlow {
     const cleanup = () => {
       if (stopped) return
       stopped = true
-      running.delete(cleanup)
+      running = null
       if (timer) clearTimeout(timer)
       if (interval) clearInterval(interval)
       gate?.dispose()
     }
-    running.add(cleanup)
+    running = cleanup
     return cleanup
   }
 
   function dispose() {
-    for (const cleanup of [...running]) cleanup()
+    running?.()
     answerConfirm(false)
     unsubscribeBanner()
   }

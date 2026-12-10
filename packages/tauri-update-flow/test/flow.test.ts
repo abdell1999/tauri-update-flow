@@ -165,6 +165,23 @@ describe('createUpdateFlow startup', () => {
     stop()
   })
 
+  it('start() dos veces mientras corre no duplica nada y devuelve la misma limpieza', async () => {
+    const s = setup({ found: null, options: { intervalMs: 60_000 } })
+    const stop = s.flow.start()
+    const again = s.flow.start()
+    expect(again).toBe(stop)
+    await vi.advanceTimersByTimeAsync(DELAY)
+    expect(s.check).toHaveBeenCalledTimes(1)
+    await settle()
+    expect(s.invoke.mock.calls.filter(([cmd]) => cmd === CMD.setPending)).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(s.check).toHaveBeenCalledTimes(2)
+    stop()
+    const restarted = s.flow.start()
+    expect(restarted).not.toBe(stop)
+    restarted()
+  })
+
   it('stopping before the delay cancels the check', async () => {
     const s = setup()
     s.flow.start()()
@@ -321,6 +338,18 @@ describe('createUpdateFlow quitting with «Luego»', () => {
   })
 })
 
+describe('createUpdateFlow without plugin-os', () => {
+  it('sin plugin de Rust ni plugin-os la actualización encontrada se ofrece igual', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const s = setup({ plugin: false })
+    ;(s.deps.platform as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('os.platform not allowed'))
+    expect(await s.flow.checkFromSettings()).toEqual({ kind: 'found' })
+    const state = s.flow.state.getState()
+    expect(state.kind === 'available' && state.installKind).toBe('self')
+    expect(warn).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('createUpdateFlow later after a failed install', () => {
   it('hides the banner but keeps installing on quit', async () => {
     const s = setup()
@@ -396,7 +425,10 @@ describe('createUpdateFlow unsupported', () => {
     const stop = flow.start()
     await vi.advanceTimersByTimeAsync(DELAY * 3)
     await flow.checkNow({ manual: true })
-    expect(await flow.checkFromSettings()).toEqual({ kind: 'upToDate' })
+    expect(await flow.checkFromSettings()).toEqual({
+      kind: 'error',
+      message: 'Updates are only available in the packaged app.',
+    })
     await flow.download()
     await flow.restart()
     flow.later()

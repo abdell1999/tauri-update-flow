@@ -24,4 +24,5 @@ export const es: Labels = {
   confirmBody: 'Se interrumpirá el trabajo en curso.',
   confirmContinue: 'Continuar',
   confirmCancel: 'Cancelar',
+  unsupported: 'Las actualizaciones solo funcionan en la app instalada.',
 }
