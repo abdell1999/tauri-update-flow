@@ -13,6 +13,8 @@ const outDir = join(root, 'e2e-out')
 const keyPath = join(keysDir, 'update.key')
 const PORT = 8787
 const VERSIONS = ['0.1.0', '0.2.0']
+// `--dry-run` prints every tauri command (argv and extra env) without running anything.
+const dryRun = process.argv.includes('--dry-run')
 
 const targets = {
   win32: { bundle: 'nsis', dir: 'nsis', ext: '.exe', os: 'windows' },
@@ -26,6 +28,14 @@ if (!target) {
 const arch = process.arch === 'arm64' ? 'aarch64' : 'x86_64'
 
 function tauri(args, env = {}) {
+  // With `shell: true` on Windows cmd.exe re-parses the line: empty or JSON arguments would break.
+  for (const arg of args) {
+    if (arg === '' || /["{}]/.test(arg)) throw new Error(`Unsafe argument for the shell: ${JSON.stringify(arg)}`)
+  }
+  if (dryRun) {
+    console.log(`pnpm exec tauri ${args.join(' ')}`, Object.keys(env).length ? JSON.stringify(env) : '')
+    return
+  }
   const result = spawnSync('pnpm', ['exec', 'tauri', ...args], {
     cwd: root,
     stdio: 'inherit',
@@ -39,22 +49,26 @@ function tauri(args, env = {}) {
 }
 
 // 1. Keys (never committed: .keys/ is in .gitignore).
-if (!existsSync(keyPath)) {
+if (dryRun || !existsSync(keyPath)) {
   mkdirSync(keysDir, { recursive: true })
-  tauri(['signer', 'generate', '--ci', '-w', keyPath, '-p', ''])
+  // `--ci` skips the prompt and leaves the key without a password.
+  tauri(['signer', 'generate', '--ci', '-w', keyPath])
 }
-const pubkey = readFileSync(`${keyPath}.pub`, 'utf8').trim()
+const pubkey = dryRun ? 'DRY_RUN_PUBKEY' : readFileSync(`${keyPath}.pub`, 'utf8').trim()
 
 // 2. Build both versions. The version and the public key are passed as a config
 // override, so the files in the repo stay as they are.
 mkdirSync(outDir, { recursive: true })
 const artifacts = {}
 for (const version of VERSIONS) {
-  const config = JSON.stringify({ version, plugins: { updater: { pubkey } } })
-  tauri(['build', '--bundles', target.bundle, '--config', config], {
+  // A file, not inline JSON: quotes do not survive the Windows shell.
+  const configPath = join(outDir, `config-${version}.json`)
+  writeFileSync(configPath, JSON.stringify({ version, plugins: { updater: { pubkey } } }))
+  tauri(['build', '--bundles', target.bundle, '--config', configPath], {
     TAURI_SIGNING_PRIVATE_KEY_PATH: keyPath,
     TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '',
   })
+  if (dryRun) continue
   const bundleDir = join(root, '..', '..', 'target', 'release', 'bundle', target.dir)
   const file = readdirSync(bundleDir).find((f) => f.includes(`_${version}_`) && f.endsWith(target.ext))
   if (!file) {
@@ -67,6 +81,8 @@ for (const version of VERSIONS) {
   copyFileSync(join(bundleDir, `${file}.sig`), join(versionDir, `${file}.sig`))
   artifacts[version] = { file, versionDir }
 }
+
+if (dryRun) process.exit(0)
 
 // 3. latest.json pointing at 0.2.0.
 const next = artifacts['0.2.0']
@@ -86,7 +102,7 @@ copyFileSync(join(next.versionDir, next.file), join(outDir, next.file))
 
 // 4. Serve it.
 const types = { '.json': 'application/json' }
-createServer((req, res) => {
+const handler = (req, res) => {
   const name = decodeURIComponent((req.url ?? '/').split('?')[0]).replace(/^\/+/, '')
   const path = join(outDir, name)
   if (!name || name.includes('..') || !existsSync(path) || !path.startsWith(outDir)) {
@@ -94,9 +110,12 @@ createServer((req, res) => {
     return
   }
   const ext = name.slice(name.lastIndexOf('.'))
-  res.writeHead(200, { 'content-type': types[ext] ?? 'application/octet-stream' })
-  res.end(readFileSync(path))
-}).listen(PORT, () => {
+  const body = readFileSync(path)
+  res.writeHead(200, { 'content-type': types[ext] ?? 'application/octet-stream', 'content-length': body.length })
+  res.end(body)
+}
+// Loopback only, never the LAN. `localhost` may resolve to either address, so bind both.
+createServer(handler).listen(PORT, '127.0.0.1', () => {
   const old = artifacts['0.1.0']
   console.log(`
 Serving ${outDir} on http://localhost:${PORT}
@@ -108,3 +127,6 @@ Manual steps:
   4. Press Ctrl+C here when you are done.
 `)
 })
+createServer(handler)
+  .on('error', () => {}) // no IPv6 loopback on this machine: 127.0.0.1 is enough
+  .listen(PORT, '::1')
