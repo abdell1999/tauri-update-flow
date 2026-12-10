@@ -1,0 +1,15 @@
+[package]
+name = "tauri-plugin-update-flow"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+links = "tauri-plugin-update-flow"
+rust-version = "1.77.2"
+description = "Update flow for Tauri v2 desktop apps: exit gate and release helpers."
+
+[dependencies]
+tauri = "2"
+serde = { version = "1", features = ["derive"] }
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
