@@ -10,7 +10,7 @@ No build, no Rust:
 pnpm -C examples/vue-app dev
 ```
 
-Open <http://localhost:1420/?simulate>. A fake `0.2.0` update appears after half a second; "Update" runs a 3 second fake download and ends in "Restart now". Tick "Simular trabajo en curso" to see the confirmation dialog on restart. `VITE_SIMULATE=1` does the same without the query string.
+Open <http://localhost:1420/?simulate>. A fake `0.2.0` update appears after half a second; "Update" runs a 3 second fake download and ends in "Restart now". The page is a small fake photo exporter: start an export, then press "Restart now" to see the confirmation dialog for work in progress. Add `&lang=es` for the Spanish labels that ship with the library. `VITE_SIMULATE=1` does the same as `?simulate` without the query string.
 
 ## Real end-to-end test (Windows or Linux)
 
