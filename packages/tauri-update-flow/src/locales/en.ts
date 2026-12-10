@@ -1,0 +1,27 @@
+import type { Labels } from './index'
+
+export const en: Labels = {
+  available: 'Version {version} available (you have {current})',
+  notes: 'What’s new',
+  later: 'Later',
+  skip: 'Skip this version',
+  install: 'Update',
+  download: 'Download',
+  downloading: 'Downloading the update… {percent}%',
+  downloadingUnknown: 'Downloading the update…',
+  ready: 'Update downloaded. Restart to install it.',
+  restartNow: 'Restart now',
+  restartLater: 'Later',
+  installing: 'Installing the update…',
+  error: 'Could not update: {message}',
+  retry: 'Retry',
+  checkNow: 'Check for updates',
+  checking: 'Checking…',
+  upToDate: 'You’re up to date',
+  checkFailed: 'Could not check for updates: {message}',
+  confirmRestartTitle: 'Restart now?',
+  confirmQuitTitle: 'Quit now?',
+  confirmBody: 'Work in progress will be interrupted.',
+  confirmContinue: 'Continue',
+  confirmCancel: 'Cancel',
+}

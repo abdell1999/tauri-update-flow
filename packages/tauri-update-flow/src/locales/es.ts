@@ -1,0 +1,27 @@
+import type { Labels } from './index'
+
+export const es: Labels = {
+  available: 'Versión {version} disponible (tienes {current})',
+  notes: 'Ver novedades',
+  later: 'Más tarde',
+  skip: 'Omitir esta versión',
+  install: 'Actualizar',
+  download: 'Descargar',
+  downloading: 'Descargando la actualización… {percent} %',
+  downloadingUnknown: 'Descargando la actualización…',
+  ready: 'Actualización descargada. Reinicia para instalarla.',
+  restartNow: 'Reiniciar ahora',
+  restartLater: 'Luego',
+  installing: 'Instalando la actualización…',
+  error: 'No se pudo actualizar: {message}',
+  retry: 'Reintentar',
+  checkNow: 'Buscar actualizaciones',
+  checking: 'Buscando…',
+  upToDate: 'Tienes la última versión',
+  checkFailed: 'No se pudieron buscar actualizaciones: {message}',
+  confirmRestartTitle: '¿Reiniciar ahora?',
+  confirmQuitTitle: '¿Salir ahora?',
+  confirmBody: 'Se interrumpirá el trabajo en curso.',
+  confirmContinue: 'Continuar',
+  confirmCancel: 'Cancelar',
+}
