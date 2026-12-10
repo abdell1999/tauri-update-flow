@@ -14,7 +14,7 @@ importers:
         specifier: ^2.13.0
         version: 2.13.0
       '@tauri-apps/plugin-process':
-        specifier: ^2.3.1
+        specifier: ^2.4.0
         version: 2.4.0
       '@tauri-apps/plugin-updater':
         specifier: ^2.14.1
