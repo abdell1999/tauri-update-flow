@@ -34,6 +34,8 @@ pub struct Builder {
 }
 
 impl Builder {
+    /// Default settings: self-update on Windows and Linux, window `main`, no
+    /// release page.
     pub fn new() -> Self {
         Self::default()
     }
@@ -63,6 +65,8 @@ impl Builder {
         self
     }
 
+    /// The plugin to pass to `tauri::Builder::plugin`. It registers the
+    /// commands and holds real exits while an update is pending.
     pub fn build<R: Runtime>(self) -> TauriPlugin<R> {
         let config = self.config;
         tauri::plugin::Builder::new("update-flow")
@@ -97,16 +101,18 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new().build()
 }
 
-/// Holds the exit when the frontend has a downloaded update to install: brings
-/// the window back and emits `QUIT_EVENT`. Returns true when the exit is held.
+/// Holds the exit when the frontend has a downloaded update to install and its
+/// window still exists: brings the window back and emits `QUIT_EVENT`. Returns
+/// true when the exit is held.
 fn hold_exit_for_update<R: Runtime>(app: &AppHandle<R>, code: Option<i32>) -> bool {
     let (Some(gate), Some(config)) = (app.try_state::<ExitGate>(), app.try_state::<Config>()) else {
         return false;
     };
-    if !gate::hold_exit(&gate, code) {
+    let window = app.get_webview_window(&config.window_label);
+    if !gate::hold_exit(&gate, code, window.is_some()) {
         return false;
     }
-    if let Some(window) = app.get_webview_window(&config.window_label) {
+    if let Some(window) = window {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();

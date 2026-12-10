@@ -13,8 +13,11 @@ fn install_kind_for(config: &Config, os: &str) -> &'static str {
 /// The only URL `open_release_page` may open: the configured template with a
 /// strict semver version.
 fn release_page_url(config: &Config, version: &str) -> Result<String, String> {
-    version::release_url(config.release_url_template.as_deref(), version)
-        .ok_or_else(|| "invalid version".to_string())
+    let template = config
+        .release_url_template
+        .as_deref()
+        .ok_or_else(|| "no release page configured".to_string())?;
+    version::release_url(Some(template), version).ok_or_else(|| "invalid version".to_string())
 }
 
 /// Opens `url` with the system handler, as the apps' `updater.rs` did.
@@ -65,11 +68,11 @@ pub(crate) fn set_pending(gate: State<'_, ExitGate>, pending: bool) {
     gate.set_pending(pending);
 }
 
-/// The frontend is done with the held exit: let the app quit.
+/// The frontend is done with the held exit: let the app quit with the code
+/// that exit had (0 when it had none).
 #[tauri::command]
 pub(crate) fn confirm_exit<R: Runtime>(app: AppHandle<R>, gate: State<'_, ExitGate>) {
-    gate.confirm();
-    app.exit(0);
+    app.exit(gate.confirm());
 }
 
 /// The user cancelled the exit; the next one asks again.
@@ -107,7 +110,10 @@ mod tests {
 
     #[test]
     fn release_page_url_without_template_is_an_error() {
-        assert_eq!(release_page_url(&config(None), "1.2.3"), Err("invalid version".to_string()));
+        assert_eq!(
+            release_page_url(&config(None), "1.2.3"),
+            Err("no release page configured".to_string())
+        );
     }
 
     #[test]
