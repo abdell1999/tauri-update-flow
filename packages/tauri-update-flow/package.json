@@ -1,0 +1,79 @@
+{
+  "name": "tauri-update-flow",
+  "version": "0.1.0",
+  "description": "Update flow for Tauri v2 desktop apps: check, download, install on exit, skip a version.",
+  "license": "MIT",
+  "author": "Abdellah (abdell1999)",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./vue": {
+      "types": "./dist/vue/index.d.ts",
+      "import": "./dist/vue/index.js"
+    },
+    "./nuxt": {
+      "types": "./dist/nuxt/module.d.ts",
+      "import": "./dist/nuxt/module.js"
+    },
+    "./locales": {
+      "types": "./dist/locales/index.d.ts",
+      "import": "./dist/locales/index.js"
+    },
+    "./vue/style.css": {
+      "types": "./dist/vue/style.css",
+      "import": "./dist/vue/style.css"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2",
+    "@tauri-apps/plugin-os": "^2",
+    "@tauri-apps/plugin-process": "^2",
+    "@tauri-apps/plugin-updater": "^2",
+    "nuxt": "^3 || ^4",
+    "vue": "^3.4"
+  },
+  "peerDependenciesMeta": {
+    "@tauri-apps/plugin-os": {
+      "optional": true
+    },
+    "@tauri-apps/plugin-opener": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "nuxt": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@nuxt/kit": "^4.7.1",
+    "@nuxt/schema": "^4.7.1",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "@tauri-apps/plugin-os": "^2.4.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
+    "tsup": "^9.0.0",
+    "typescript": "~5.8.3",
+    "vitest": "^4.1.12",
+    "vue": "^3.5.47"
+  }
+}
