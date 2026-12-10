@@ -66,8 +66,7 @@ describe('plugin de Vue', () => {
   it('autoStart llama a start y lo limpia al desmontar la app', () => {
     vi.useFakeTimers()
     const deps = fakeDeps()
-    const captured: UseUpdateFlow[] = []
-    const app = mountWith(createUpdateFlowPlugin({ deps, skippedVersion, dev: false }), captured)
+    const app = mountWith(createUpdateFlowPlugin({ deps, skippedVersion, dev: false }), [])
     app.unmount()
     vi.advanceTimersByTime(10000)
     // El temporizador de arranque se canceló: no hubo comprobación.
@@ -108,5 +107,43 @@ describe('plugin de Vue', () => {
     expect(captured[1].flow).toBe(captured[0].flow)
     expect(captured[1].state).toBe(captured[0].state)
     app.unmount()
+  })
+
+  it('state.value es el objeto crudo de la tienda y no se puede asignar', async () => {
+    const captured: UseUpdateFlow[] = []
+    const app = mountWith(createUpdateFlowPlugin({ deps: fakeDeps(), skippedVersion, dev: false, autoStart: false }), captured)
+    const flow = captured[0]
+    await flow.checkNow()
+    expect(flow.state.value).toBe(flow.flow.state.getState())
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    ;(flow.state as { value: unknown }).value = { kind: 'idle' }
+    warn.mockRestore()
+    expect(flow.state.value).toBe(flow.flow.state.getState())
+    app.unmount()
+  })
+
+  it('sin app.onUnmount la limpieza corre al desmontar, una sola vez', () => {
+    vi.useFakeTimers()
+    const deps = fakeDeps()
+    const Probe = defineComponent({ render: () => h('div') })
+    const app = createApp(Probe)
+    ;(app as { onUnmount?: unknown }).onUnmount = undefined
+    app.use(createUpdateFlowPlugin({ deps, skippedVersion, dev: false }))
+    app.mount(document.createElement('div'))
+    app.unmount()
+    app.unmount()
+    vi.advanceTimersByTime(10000)
+    expect(deps.check).not.toHaveBeenCalled()
+  })
+
+  it('dos apps con el mismo plugin tienen flujos separados', () => {
+    const plugin = createUpdateFlowPlugin({ deps: fakeDeps(), skippedVersion, dev: false, autoStart: false })
+    const a: UseUpdateFlow[] = []
+    const b: UseUpdateFlow[] = []
+    const appA = mountWith(plugin, a)
+    const appB = mountWith(plugin, b)
+    expect(a[0].flow).not.toBe(b[0].flow)
+    appA.unmount()
+    appB.unmount()
   })
 })

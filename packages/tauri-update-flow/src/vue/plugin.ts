@@ -1,4 +1,4 @@
-import { inject, readonly, shallowRef, type App, type InjectionKey, type Plugin, type Ref } from 'vue'
+import { inject, shallowReadonly, shallowRef, type App, type InjectionKey, type Plugin, type Ref } from 'vue'
 import { createUpdateFlow, type ConfirmReason, type UpdateFlow, type UpdateFlowOptions } from '../core/flow'
 import type { ReadonlyStore } from '../core/store'
 import type { UpdateState } from '../core/types'
@@ -19,7 +19,7 @@ function bind<T>(store: ReadonlyStore<T>): { ref: Readonly<Ref<T>>; stop: () => 
   const stop = store.subscribe((next) => {
     source.value = next
   })
-  return { ref: readonly(source) as Readonly<Ref<T>>, stop }
+  return { ref: shallowReadonly(source) as Readonly<Ref<T>>, stop }
 }
 
 /** Runs `fn` when the app unmounts. `app.onUnmount` needs Vue 3.5; older versions wrap `app.unmount`. */
@@ -29,8 +29,12 @@ function onAppUnmount(app: App, fn: () => void) {
     return
   }
   const unmount = app.unmount.bind(app)
+  let done = false
   app.unmount = () => {
-    fn()
+    if (!done) {
+      done = true
+      fn()
+    }
     unmount()
   }
 }
