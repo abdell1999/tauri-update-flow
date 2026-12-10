@@ -9,7 +9,7 @@ It handles:
 - Skipping a version: only that exact version is hidden, a newer one is offered again, and a manual check always shows what it finds.
 - "Later" after a download: the banner hides and the update installs when the app quits.
 - A confirmation before a restart or quit when your app is busy (`isBusy`).
-- Installing on quit, including quits from a tray menu or `app.exit` (needs the [Rust plugin](../../crates/tauri-plugin-update-flow)).
+- Installing on quit, including quits from a tray menu or `app.exit` (needs the [Rust plugin](../../crates/tauri-plugin-update-flow)). Closing the last window is not such a quit: by then no window is left to install from, so the update waits for the next restart.
 - Platforms that cannot self-update: instead of "Update" the user gets "Download", which opens the release page.
 - Safe everywhere: on the server, in a plain browser and in `dev` the flow stays `idle` and no Tauri module is imported. There is no network request apart from the one `check()` makes, and no telemetry.
 
@@ -119,11 +119,17 @@ Passed to `createUpdateFlow` and `createUpdateFlowPlugin`.
 | `intervalMs` | `number` | off | Quiet periodic checks; they only run while the state is `idle`. |
 | `skippedVersion` | `{ get(): string \| null; set(v: string): void }` | `localStorage` key `tauri-update-flow:skipped` | If storage throws, the version is offered again next launch. |
 | `isBusy` | `() => boolean \| Promise<boolean>` | none | Work a restart or quit would cut short. When `true` the flow asks first. A throwing `isBusy` counts as busy. |
-| `releaseUrl` | `string \| (version) => string` | none | Template with `{version}`. Ignored when the Rust plugin is present (it decides the URL). Only strict semver versions (`1.2.3`, `1.2.3-rc.1`) produce a URL. |
-| `installKind` | `'self' \| 'manual'` or `() => Promise<...>` | detected | Force it. Otherwise the Rust plugin answers, and without it `@tauri-apps/plugin-os` decides. |
+| `releaseUrl` | `string \| (version) => string` | none | Template with `{version}`. Ignored when the Rust plugin is present (it decides the URL; a console warning says so once). Only strict semver versions (`1.2.3`, `1.2.3-rc.1`) produce a URL. |
+| `installKind` | `'self' \| 'manual'` or `() => Promise<...>` | detected | Force it. Otherwise the Rust plugin answers, and without it `@tauri-apps/plugin-os` decides; if that lookup fails, `'self'` (with a console warning). |
 | `selfUpdatePlatforms` | `string[]` | `['windows', 'linux']` | Only used without the Rust plugin. |
 | `deps` | `Partial<FlowDeps>` | the official Tauri modules | Replace `check`, `relaunch`, `invoke`, `listen`, `platform`, `openUrl`, for tests or simulation. |
 | `dev` | `boolean` | `import.meta.env.DEV` | In dev the flow is unsupported. Pass `false` to run it anyway. |
+
+## Where it runs
+
+The flow is supported only in a packaged desktop Tauri app. In dev (`import.meta.env.DEV`), in a plain browser, during SSR and on Tauri mobile (Android and iOS, told apart by the user agent so `@tauri-apps/plugin-os` is not loaded for it) `flow.supported` is `false`: the state stays `idle`, `start()` does nothing, no Tauri module is loaded, and `checkFromSettings()` resolves `{ kind: 'error', message: 'Updates are only available in the packaged app.' }`. `UpdateCheckButton` shows the `unsupported` label in that case. On mobile the app stores handle updates.
+
+`start()` is idempotent: calling it again while it runs returns the same cleanup function.
 
 ## States
 
@@ -155,7 +161,7 @@ Slots, all receiving `{ state, info, percent, actions }` (`actions`: `update`, `
 
 **`UpdateConfirmDialog`**: a native `<dialog class="tuf-dialog">` opened with `showModal()` while `confirm` is set. Escape or the Cancel button answers `false`, Continue answers `true`; focus starts on Cancel. Buttons have `data-action="cancel"` and `"continue"`. The default slot receives `{ reason, answer }` and replaces the content.
 
-**`UpdateCheckButton`**: `button.tuf-check` plus `span.tuf-check__result` (`role="status"`) with "You're up to date" or the error. Attributes you pass go to the button. It emits `result` with the `checkFromSettings()` outcome. A found update shows in the banner.
+**`UpdateCheckButton`**: `button.tuf-check` plus `span.tuf-check__result` (`role="status"`) with "You're up to date", the error, or the `unsupported` label outside the packaged app. Attributes you pass go to the button. It emits `result` with the `checkFromSettings()` outcome. A found update shows in the banner.
 
 ## Labels and locales
 
@@ -166,7 +172,7 @@ import { en, es, formatLabel } from 'tauri-update-flow/locales'
 <UpdateBanner :labels="{ ...es, install: 'Instalar ahora' }" />
 ```
 
-`en` is the default; `es` is included. `Labels` has these keys: `available`, `notes`, `later`, `skip`, `install`, `download`, `downloading`, `downloadingUnknown`, `ready`, `restartNow`, `restartLater`, `installing`, `error`, `retry`, `checkNow`, `checking`, `upToDate`, `checkFailed`, `confirmRestartTitle`, `confirmQuitTitle`, `confirmBody`, `confirmContinue`, `confirmCancel`. Placeholders: `{version}` and `{current}` in `available`, `{percent}` in `downloading`, `{message}` in `error` and `checkFailed`. `formatLabel(label, vars)` replaces the placeholders whose name is in `vars` and leaves the rest as written. `en`, `es`, `formatLabel` and `Labels` are also exported from `tauri-update-flow/vue`.
+`en` is the default; `es` is included. `Labels` has these keys: `available`, `notes`, `later`, `skip`, `install`, `download`, `downloading`, `downloadingUnknown`, `ready`, `restartNow`, `restartLater`, `installing`, `error`, `retry`, `checkNow`, `checking`, `upToDate`, `checkFailed`, `confirmRestartTitle`, `confirmQuitTitle`, `confirmBody`, `confirmContinue`, `confirmCancel`, `unsupported`. Keys set to `undefined` keep the English text. Placeholders: `{version}` and `{current}` in `available`, `{percent}` in `downloading`, `{message}` in `error` and `checkFailed`. `formatLabel(label, vars)` replaces the placeholders whose name is in `vars` and leaves the rest as written. `en`, `es`, `formatLabel` and `Labels` are also exported from `tauri-update-flow/vue`.
 
 ## Styling
 
@@ -188,9 +194,19 @@ Everything works except:
 
 - No installing on quit: an update downloaded and left on "Later" is not installed when the app exits. The user installs it with "Restart now".
 - The release URL comes from the `releaseUrl` option, and opening it needs `@tauri-apps/plugin-opener`.
-- The install kind comes from the `installKind` option or from `@tauri-apps/plugin-os` with `selfUpdatePlatforms`. Install the plugin or set `installKind`, otherwise the platform lookup fails and the check ends without an update.
+- The install kind comes from the `installKind` option or from `@tauri-apps/plugin-os` (with the `os:default` capability) and `selfUpdatePlatforms`. If the platform lookup fails, the flow warns once in the console and assumes `'self'`: the check that found the update already proved the updater works on this machine.
 
-The flow detects the plugin by calling its `install_kind` command, so no configuration is needed on either side.
+The flow detects the plugin by calling its `install_kind` command, so no configuration is needed on either side. When that call is refused for a reason other than "plugin not found" (typically the capability lacks `update-flow:default`), the flow warns once in the console and carries on without the plugin. Release builds of Tauri answer "not allowed by ACL" both for a missing plugin and for a missing permission, so apps without the plugin may see that warning too; it is harmless.
+
+## Advanced / low-level API
+
+The root entry also exports the pieces `createUpdateFlow` is built from, for apps that want their own wiring. They are stable but less convenient:
+
+- `createUpdater(deps: UpdaterDeps)`: the check, download and install state machine over `tauri-plugin-updater`.
+- `createInstallOnExit(deps)`: arms installing on quit when an update is ready and answers the Rust plugin's quit event.
+- `createTauriBridge(deps, options)`: talks to the Rust plugin, detects it, and falls back to plugin-os and the `releaseUrl` option.
+- `CMD` and `QUIT_EVENT`: the Rust plugin's command names and event.
+- `defaultDeps()`, `isSupported()`, `localStorageSkipped()`, `createStore()` and the version helpers.
 
 ## Example and license
 
