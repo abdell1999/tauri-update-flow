@@ -1,0 +1,20 @@
+[package]
+name = "vue-app"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Example app for tauri-update-flow."
+
+[lib]
+name = "vue_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-updater = "~2.12"
+tauri-plugin-process = "~2.3"
+tauri-plugin-update-flow = { path = "../../../crates/tauri-plugin-update-flow" }
+serde_json = "1"
