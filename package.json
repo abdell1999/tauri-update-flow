@@ -6,6 +6,8 @@
   "license": "MIT",
   "scripts": {
     "test": "pnpm -C packages/tauri-update-flow test",
-    "build": "pnpm -C packages/tauri-update-flow build"
+    "build": "pnpm -C packages/tauri-update-flow build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -C packages/tauri-update-flow lint:pkg"
   }
 }
