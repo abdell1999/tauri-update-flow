@@ -10,6 +10,8 @@ describe('releaseUrlFrom', () => {
   const t = 'https://github.com/o/r/releases/tag/v{version}'
   it('rellena la plantilla', () => expect(releaseUrlFrom(t, '1.10.0')).toBe('https://github.com/o/r/releases/tag/v1.10.0'))
   it('acepta una función', () => expect(releaseUrlFrom((v) => `x/${v}`, '1.0.0')).toBe('x/1.0.0'))
+  it('reemplaza todas las apariciones de {version}', () =>
+    expect(releaseUrlFrom('x/{version}/notes-{version}', '1.2.3')).toBe('x/1.2.3/notes-1.2.3'))
   it('sin plantilla no hay URL', () => expect(releaseUrlFrom(undefined, '1.0.0')).toBeUndefined())
   it('con versión no estricta no hay URL', () => expect(releaseUrlFrom(t, 'v1.0.0')).toBeUndefined())
 })

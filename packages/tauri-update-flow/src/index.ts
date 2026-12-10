@@ -13,3 +13,10 @@ export {
   type FlowDeps,
   type TauriBridge,
 } from './core/bridge'
+export {
+  createUpdateFlow,
+  type ConfirmReason,
+  type SettingsCheckResult,
+  type UpdateFlow,
+  type UpdateFlowOptions,
+} from './core/flow'
