@@ -232,6 +232,21 @@ describe("createUpdater later and skip", () => {
     expect(deps.skipped.set).toHaveBeenCalledWith("1.1.0");
     expect(updater.store.getState()).toEqual({ kind: "idle" });
   });
+
+  it("skip after downloading forgets the download so later checks run", async () => {
+    const update = fakeUpdate({ version: "1.1.0" });
+    const check = vi.fn(async () => update);
+    const { updater } = setup({ check });
+    await updater.checkNow({ manual: false });
+    await updater.download();
+    expect(updater.store.getState().kind).toBe("ready");
+    updater.skip();
+    expect(updater.isDownloaded()).toBe(false);
+    expect(await updater.installOnExit()).toBe(false);
+    await updater.checkNow({ manual: true });
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(updater.store.getState().kind).toBe("available");
+  });
 });
 
 describe("createUpdater follow-ups", () => {

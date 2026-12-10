@@ -132,8 +132,12 @@ export function createUpdater(deps: UpdaterDeps): Updater {
     set(downloaded && info ? { kind: 'ready', info } : { kind: 'idle' })
   }
 
+  /** Also drops a downloaded update: it is not installed on quit and later checks run again. */
   function skip() {
     if (info) deps.skipped.set(info.version)
+    downloaded = false
+    update = null
+    info = null
     set({ kind: 'idle' })
   }
 
