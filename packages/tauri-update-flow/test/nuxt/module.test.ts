@@ -52,9 +52,9 @@ describe('nuxt module', () => {
     def.setup({}, fakeNuxt())
     const added = kit.addComponent.mock.calls.map(([c]) => c)
     expect(added).toEqual([
-      { name: 'UpdateBanner', export: 'UpdateBanner', filePath: 'tauri-update-flow/vue' },
-      { name: 'UpdateConfirmDialog', export: 'UpdateConfirmDialog', filePath: 'tauri-update-flow/vue' },
-      { name: 'UpdateCheckButton', export: 'UpdateCheckButton', filePath: 'tauri-update-flow/vue' },
+      { name: 'UpdateBanner', export: 'UpdateBanner', filePath: 'tauri-update-flow/vue', mode: 'client' },
+      { name: 'UpdateConfirmDialog', export: 'UpdateConfirmDialog', filePath: 'tauri-update-flow/vue', mode: 'client' },
+      { name: 'UpdateCheckButton', export: 'UpdateCheckButton', filePath: 'tauri-update-flow/vue', mode: 'client' },
     ])
   })
 

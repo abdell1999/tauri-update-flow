@@ -6,6 +6,9 @@ import type { InstallKind } from '../core/types'
  * Only what survives `runtimeConfig`. Functions (`isBusy`, `skippedVersion`, a `releaseUrl`
  * function, `deps`) are not accepted here: set them from your own plugin with
  * `useUpdateFlow().configure({ isBusy, skippedVersion, checkOnStartup })`.
+ *
+ * The runtime plugin and the registered components are client-only (empty on the server). Apps that call
+ * `useUpdateFlow()` in their own SSR-rendered components must call it client-side, or it throws on the server.
  */
 export type ModuleOptions = {
   checkOnStartup?: boolean
@@ -40,7 +43,7 @@ const nuxtModule: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     addPlugin({ src: resolve('./runtime/plugin'), mode: 'client' })
     addImports({ name: 'useUpdateFlow', from: 'tauri-update-flow/vue' })
     for (const name of COMPONENTS) {
-      addComponent({ name, export: name, filePath: 'tauri-update-flow/vue' })
+      addComponent({ name, export: name, filePath: 'tauri-update-flow/vue', mode: 'client' })
     }
     if (css) nuxt.options.css.push('tauri-update-flow/vue/style.css')
   },
