@@ -1,16 +1,11 @@
-/* Optional neutral styling. Override the custom properties to match your app. */
-.tuf-banner,
-.tuf-dialog {
-  --tuf-bg: #fff;
-  --tuf-fg: #1c1c1f;
-  --tuf-border: #d4d4d8;
-  --tuf-accent: #2563eb;
-  --tuf-radius: 8px;
-}
-
+/*
+ * Optional neutral styling. Theme it by setting --tuf-bg, --tuf-fg, --tuf-border,
+ * --tuf-accent and --tuf-radius on :root, on any ancestor, or on .tuf-banner / .tuf-dialog.
+ * The light defaults are var() fallbacks and the dark defaults sit under :where(:root),
+ * so nothing here beats your own declarations.
+ */
 @media (prefers-color-scheme: dark) {
-  .tuf-banner,
-  .tuf-dialog {
+  :where(:root) {
     --tuf-bg: #1f1f23;
     --tuf-fg: #f4f4f5;
     --tuf-border: #3f3f46;
@@ -21,10 +16,10 @@
 .tuf-banner,
 .tuf-dialog {
   box-sizing: border-box;
-  border: 1px solid var(--tuf-border);
-  border-radius: var(--tuf-radius);
-  background: var(--tuf-bg);
-  color: var(--tuf-fg);
+  border: 1px solid var(--tuf-border, #d4d4d8);
+  border-radius: var(--tuf-radius, 8px);
+  background: var(--tuf-bg, #fff);
+  color: var(--tuf-fg, #1c1c1f);
   font-size: 0.875rem;
 }
 
@@ -65,12 +60,12 @@
   height: 4px;
   overflow: hidden;
   border-radius: 2px;
-  background: var(--tuf-border);
+  background: var(--tuf-border, #d4d4d8);
 }
 
 .tuf-banner__bar {
   height: 100%;
-  background: var(--tuf-accent);
+  background: var(--tuf-accent, #2563eb);
   transition: width 0.2s ease-out;
 }
 
@@ -125,9 +120,9 @@
 }
 
 .tuf-button--primary {
-  border-color: var(--tuf-accent);
-  background: var(--tuf-accent);
-  color: var(--tuf-bg);
+  border-color: var(--tuf-accent, #2563eb);
+  background: var(--tuf-accent, #2563eb);
+  color: var(--tuf-bg, #fff);
 }
 
 .tuf-button:focus-visible,
