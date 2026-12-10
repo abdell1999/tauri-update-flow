@@ -1,0 +1,147 @@
+/* Optional neutral styling. Override the custom properties to match your app. */
+.tuf-banner,
+.tuf-dialog {
+  --tuf-bg: #fff;
+  --tuf-fg: #1c1c1f;
+  --tuf-border: #d4d4d8;
+  --tuf-accent: #2563eb;
+  --tuf-radius: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tuf-banner,
+  .tuf-dialog {
+    --tuf-bg: #1f1f23;
+    --tuf-fg: #f4f4f5;
+    --tuf-border: #3f3f46;
+    --tuf-accent: #60a5fa;
+  }
+}
+
+.tuf-banner,
+.tuf-dialog {
+  box-sizing: border-box;
+  border: 1px solid var(--tuf-border);
+  border-radius: var(--tuf-radius);
+  background: var(--tuf-bg);
+  color: var(--tuf-fg);
+  font-size: 0.875rem;
+}
+
+.tuf-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.tuf-banner__title,
+.tuf-dialog__title,
+.tuf-dialog__body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tuf-dialog__title {
+  font-size: 1rem;
+}
+
+.tuf-dialog {
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 16px 18px;
+}
+
+.tuf-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.tuf-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tuf-banner__progress {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--tuf-border);
+}
+
+.tuf-banner__bar {
+  height: 100%;
+  background: var(--tuf-accent);
+  transition: width 0.2s ease-out;
+}
+
+.tuf-banner__bar--indeterminate {
+  width: 33%;
+  animation: tuf-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes tuf-pulse {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuf-banner__bar {
+    transition: none;
+  }
+
+  .tuf-banner__bar--indeterminate {
+    animation: none;
+  }
+}
+
+.tuf-banner__actions,
+.tuf-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tuf-button,
+.tuf-check {
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--tuf-border, #d4d4d8);
+  border-radius: var(--tuf-radius, 8px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tuf-button:hover:not(:disabled),
+.tuf-check:hover:not(:disabled) {
+  border-color: var(--tuf-accent, #2563eb);
+}
+
+.tuf-button--primary {
+  border-color: var(--tuf-accent);
+  background: var(--tuf-accent);
+  color: var(--tuf-bg);
+}
+
+.tuf-button:focus-visible,
+.tuf-check:focus-visible {
+  outline: 2px solid var(--tuf-accent, #2563eb);
+  outline-offset: 2px;
+}
+
+.tuf-check:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tuf-check__result {
+  margin-left: 8px;
+  font-size: 0.875rem;
+}
