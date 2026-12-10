@@ -6,6 +6,8 @@ license = "MIT"
 links = "tauri-plugin-update-flow"
 rust-version = "1.77.2"
 description = "Update flow for Tauri v2 desktop apps: exit gate and release helpers."
+repository = "https://github.com/abdell1999/tauri-update-flow"
+readme = "README.md"
 
 [dependencies]
 tauri = "2"
