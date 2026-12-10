@@ -28,15 +28,13 @@
       "types": "./dist/locales/index.d.ts",
       "import": "./dist/locales/index.js"
     },
-    "./vue/style.css": {
-      "types": "./dist/vue/style.css",
-      "import": "./dist/vue/style.css"
-    }
+    "./vue/style.css": "./dist/vue/style.css"
   },
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint:pkg": "publint && attw --pack . --profile esm-only --exclude-entrypoints ./vue/style.css"
   },
   "peerDependencies": {
     "@tauri-apps/api": "^2",
@@ -62,6 +60,7 @@
     }
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@nuxt/kit": "^4.7.1",
     "@nuxt/schema": "^4.7.1",
     "@tauri-apps/api": "^2.13.0",
@@ -71,6 +70,7 @@
     "@tauri-apps/plugin-updater": "^2.14.1",
     "@vue/test-utils": "^2.6.0",
     "happy-dom": "^21.0.4",
+    "publint": "^0.3.25",
     "tsup": "^9.0.0",
     "typescript": "~5.8.3",
     "vitest": "^4.1.12",
